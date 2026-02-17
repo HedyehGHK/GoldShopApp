@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <title>موجودی طلا</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+    />
+
+    <style>
+      body {
+        direction: rtl;
+        background: #f2f2f2;
+        padding: 20px;
+        font-family: Tahoma;
+      }
+      .filter-box {
+        background: white;
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h3 class="text-center mb-3">📦 موجودی طلا</h3>
+    <button class="btn btn-secondary mb-3" onclick="window.close()">
+      بازگشت
+    </button>
+
+    <div class="filter-box">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label>نوع کالا:</label>
+          <select id="ftype" class="form-select">
+            <option value="">همه</option>
+            <option value="A">انگشتر</option>
+            <option value="D">دستبند</option>
+            <option value="G">گوشواره</option>
+            <option value="P">پابند</option>
+            <option value="S">سرویس</option>
+            <option value="L">النگو</option>
+            <option value="H">آویز ساعت</option>
+            <option value="X">خرده ریز</option>
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label>وضعیت:</label>
+          <select id="fstatus" class="form-select">
+            <option value="">همه</option>
+            <option value="available">موجود</option>
+            <option value="sold">فروخته شده</option>
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label>از تاریخ:</label>
+          <input id="fdate1" type="date" class="form-control" />
+        </div>
+
+        <div class="col-md-4 mt-2">
+          <label>تا تاریخ:</label>
+          <input id="fdate2" type="date" class="form-control" />
+        </div>
+      </div>
+
+      <button class="btn btn-primary mt-3" onclick="applyFilters()">
+        فیلتر
+      </button>
+    </div>
+
+    <table class="table table-bordered text-center">
+      <thead class="table-dark">
+        <tr>
+          <th>کد</th>
+          <th>نوع</th>
+          <th>وزن</th>
+          <th>سنگ</th>
+          <th>کارمزد</th>
+          <th>فی</th>
+          <th>قیمت پایه</th>
+          <th>وضعیت</th>
+          <th>تاریخ</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+
+    <script>
+      const fs = require("fs");
+      const path = require("path");
+
+      const dataPath = path.join(__dirname, "gold-data.json");
+      let items = [];
+
+      function toJalali(dateStr) {
+  return new Date(dateStr).toLocaleDateString("fa-IR");
+}
+
+
+      function loadData() {
+        if (!fs.existsSync(dataPath)) return;
+        items = JSON.parse(fs.readFileSync(dataPath));
+        render(items);
+      }
+
+      function render(list) {
+        const tb = document.getElementById("tbody");
+        tb.innerHTML = "";
+
+        list.forEach((i) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+      <td>${i.code}</td>
+      <td>${i.type}</td>
+      <td>${i.weight}</td>
+      <td>${i.stone}</td>
+      <td>${i.wagePercent}</td>
+      <td>${i.goldPrice.toLocaleString()}</td>
+      <td>${i.basePrice.toLocaleString()}</td>
+      <td>${i.status === "available" ? "موجود" : "فروخته"}</td>
+      <td>${toJalali(i.date)}</td>
+
+    `;
+          tb.appendChild(tr);
+        });
+      }
+
+      function applyFilters() {
+        let list = [...items];
+
+        const type = document.getElementById("ftype").value;
+        const status = document.getElementById("fstatus").value;
+        const d1 = document.getElementById("fdate1").value;
+        const d2 = document.getElementById("fdate2").value;
+
+        if (type) list = list.filter((i) => i.letter === type);
+        if (status) list = list.filter((i) => i.status === status);
+        if (d1) list = list.filter((i) => i.date >= d1);
+        if (d2) list = list.filter((i) => i.date <= d2);
+
+        render(list);
+      }
+
+      loadData();
+    </script>
+  </body>
+</html>

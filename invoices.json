@@ -1,0 +1,13 @@
+[
+  {
+    "invoiceNo": "F-0012",
+    "date": "2025-12-06",
+    "customer": "حسنی",
+    "itemCode": "A1",
+    "itemType": "انگشتر",
+    "weight": 3.5,
+    "goldPrice": 11000000,
+    "finalPrice": 38500000,
+    "status": "cancelled"
+  }
+]

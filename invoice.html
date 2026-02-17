@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>صدور فاکتور فروش</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+  <style>
+    body {
+      font-family: Tahoma, sans-serif;
+      direction: rtl;
+      background: #f5f5f5;
+      padding: 30px;
+    }
+
+    .box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 25px;
+      max-width: 800px;
+      margin: auto;
+      box-shadow: 0 0 15px rgba(0,0,0,0.07);
+    }
+
+    h2 {
+      text-align: center;
+      color: #5b3b12;
+      font-weight: bold;
+      margin-bottom: 25px;
+    }
+
+    .invoice-preview {
+      background: #fffbe6;
+      border: 1px dashed #d6c48c;
+      border-radius: 10px;
+      padding: 15px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="box">
+  <h2>🧾 صدور فاکتور فروش</h2>
+
+  <!-- جستجو -->
+  <label class="form-label">جستجو کالا (کد یا نوع):</label>
+  <input id="search" class="form-control mb-2"
+         placeholder="مثلاً A2 یا انگشتر"
+         oninput="filterItems()">
+
+  <!-- انتخاب کالا -->
+  <select id="itemSelect" class="form-select mb-3"></select>
+
+  <!-- مشتری -->
+  <label class="form-label">نام مشتری (اختیاری):</label>
+  <input id="customerName" class="form-control mb-3">
+
+  <!-- قیمت توافقی -->
+  <label class="form-label">قیمت فروش (اختیاری):</label>
+  <input id="finalPriceInput" class="form-control mb-3"
+         placeholder="اگر خالی باشد قیمت محاسبه‌شده ثبت می‌شود">
+
+  <button class="btn btn-success w-100" onclick="createInvoice()">✔ ثبت فاکتور</button>
+  <button class="btn btn-secondary w-100 mt-2" onclick="window.close()">بازگشت</button>
+
+  <div id="preview" class="invoice-preview d-none"></div>
+</div>
+
+<script>
+const fs = require("fs");
+const path = require("path");
+
+const dataPath = path.join(__dirname, "gold-data.json");
+const invoicesPath = path.join(__dirname, "invoices.json");
+const invoiceCounterPath = path.join(__dirname, "invoice-counter.json");
+
+const typeMap = {
+  A: "انگشتر",
+  D: "دستبند",
+  G: "گوشواره",
+  P: "پابند",
+  S: "سرویس",
+  L: "النگو",
+  H: "آویز ساعت",
+  X: "خرده ریز"
+};
+
+let items = [];
+let filtered = [];
+
+/* ---------- تاریخ شمسی ---------- */
+function toJalali(dateStr) {
+  return new Date(dateStr).toLocaleDateString("fa-IR");
+}
+
+/* ---------- بارگذاری کالاهای موجود ---------- */
+function loadItems() {
+  items = JSON.parse(fs.readFileSync(dataPath))
+    .filter(i => i.status === "available");
+
+  filtered = items;
+  renderSelect(filtered);
+}
+
+/* ---------- رندر select ---------- */
+function renderSelect(list) {
+  const sel = document.getElementById("itemSelect");
+  sel.innerHTML = "";
+
+  list.forEach(i => {
+    const opt = document.createElement("option");
+    opt.value = i.code;
+    opt.textContent = `${typeMap[i.type]} - ${i.code} (وزن ${i.weight})`;
+    sel.appendChild(opt);
+  });
+}
+
+/* ---------- جستجو ---------- */
+function filterItems() {
+  const q = document.getElementById("search").value;
+  filtered = items.filter(i =>
+    i.code.includes(q) ||
+    typeMap[i.type].includes(q)
+  );
+  renderSelect(filtered);
+}
+
+/* ---------- شماره فاکتور ---------- */
+function nextInvoiceNo() {
+  let n = 1;
+  if (fs.existsSync(invoiceCounterPath)) {
+    n = JSON.parse(fs.readFileSync(invoiceCounterPath)).last + 1;
+  }
+  fs.writeFileSync(invoiceCounterPath, JSON.stringify({ last: n }));
+  return "F-" + n.toString().padStart(4, "0");
+}
+
+/* ---------- ثبت فاکتور ---------- */
+function createInvoice() {
+  const code = itemSelect.value;
+  const itemIndex = JSON.parse(fs.readFileSync(dataPath))
+    .findIndex(i => i.code === code);
+
+  const allItems = JSON.parse(fs.readFileSync(dataPath));
+  const item = allItems[itemIndex];
+
+  const customer = customerName.value || "";
+  const manualPrice = finalPriceInput.value.replace(/,/g, "");
+  const finalPrice = manualPrice ?
+    Number(manualPrice) :
+    item.basePrice;
+
+  const invoiceNo = nextInvoiceNo();
+
+  // ثبت فاکتور
+  const invoices = fs.existsSync(invoicesPath)
+    ? JSON.parse(fs.readFileSync(invoicesPath))
+    : [];
+
+  const invoice = {
+    invoiceNo,
+    date: new Date().toISOString().slice(0,10),
+    customer,
+    itemCode: item.code,
+    itemType: typeMap[item.type],
+    weight: item.weight,
+    goldPrice: item.goldPrice,
+    finalPrice,
+    status: "active"
+  };
+
+  invoices.push(invoice);
+  fs.writeFileSync(invoicesPath, JSON.stringify(invoices, null, 2));
+
+  // تغییر وضعیت کالا
+  allItems[itemIndex].status = "sold";
+  allItems[itemIndex].invoice = invoiceNo;
+  fs.writeFileSync(dataPath, JSON.stringify(allItems, null, 2));
+
+  // نمایش فاکتور
+  const p = document.getElementById("preview");
+  p.classList.remove("d-none");
+  p.innerHTML = `
+    <strong>فاکتور ${invoiceNo}</strong><br>
+    کالا: ${invoice.itemType} - ${invoice.itemCode}<br>
+    قیمت: ${finalPrice.toLocaleString()} تومان<br>
+    مشتری: ${customer || "—"}<br>
+    تاریخ: ${toJalali(invoice.date)}
+  `;
+}
+
+/* ---------- شروع ---------- */
+loadItems();
+</script>
+
+</body>
+</html>

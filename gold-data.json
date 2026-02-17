@@ -1,0 +1,93 @@
+[
+  {
+    "code": "A1",
+    "type": "A",
+    "letter": "A",
+    "weight": 3.5,
+    "stone": "بدون سنگ",
+    "wagePercent": 10,
+    "goldPrice": 11000000,
+    "basePrice": 38500000,
+    "status": "available",
+    "date": "2025-12-06",
+    "invoice": null
+  },
+  {
+    "code": "D1",
+    "type": "D",
+    "letter": "D",
+    "weight": 7.2,
+    "stone": "0.20",
+    "wagePercent": 12,
+    "goldPrice": 11000000,
+    "basePrice": 88992000,
+    "status": "available",
+    "date": "2025-12-05"
+  },
+  {
+    "code": "P1",
+    "type": "P",
+    "letter": "P",
+    "weight": 1.8,
+    "stone": "-",
+    "wagePercent": 7,
+    "goldPrice": 11000000,
+    "basePrice": 21186000,
+    "status": "available",
+    "date": "2025-12-03"
+  },
+  {
+    "code": "X1",
+    "type": "X",
+    "letter": "X",
+    "weight": 5.9,
+    "stone": "-",
+    "wagePercent": 0,
+    "goldPrice": 11000000,
+    "basePrice": 64900000,
+    "status": "available",
+    "date": "2025-12-02"
+  },
+  {
+    "code": "G2",
+    "type": "G",
+    "letter": "G",
+    "weight": 2,
+    "stone": "-",
+    "wagePercent": 2,
+    "goldPrice": 11000000,
+    "basePrice": 22000000,
+    "status": "sold",
+    "date": "2025-12-06",
+    "invoice": "F-0011",
+    "sellPrice": null,
+    "sellDate": "2025-12-06"
+  },
+  {
+    "code": "G2",
+    "type": "G",
+    "letter": "G",
+    "weight": 2,
+    "stone": "-",
+    "wagePercent": 2,
+    "goldPrice": 11000000,
+    "basePrice": 22000000,
+    "status": "sold",
+    "date": "2025-12-06",
+    "invoice": "F-0010",
+    "sellPrice": null,
+    "sellDate": "2025-12-06"
+  },
+  {
+    "code": "G1",
+    "type": "G",
+    "letter": "G",
+    "weight": 2.1,
+    "stone": "-",
+    "wagePercent": 8,
+    "goldPrice": 11000000,
+    "basePrice": 24948000,
+    "status": "sold",
+    "date": "2025-12-04"
+  }
+]

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>ثبت خرید جدید</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+  <style>
+    body { direction: rtl; font-family: Tahoma; background: #f3f3f3; padding: 30px; }
+    .box { background: white; padding: 25px; border-radius: 12px; width: 500px; margin: auto; }
+  </style>
+</head>
+
+<body>
+
+<div class="box">
+  <h3 class="text-center mb-4">📝 ثبت خرید جدید</h3>
+
+  <form id="form">
+    
+    <label>نوع کالا:</label>
+    <select id="type" class="form-select" required>
+      <option value="">انتخاب...</option>
+      <option value="A">انگشتر</option>
+      <option value="D">دستبند</option>
+      <option value="G">گوشواره</option>
+      <option value="P">پابند</option>
+      <option value="S">سرویس</option>
+      <option value="L">النگو</option>
+      <option value="H">آویز ساعت</option>
+      <option value="X">خرده ریز</option>
+    </select>
+
+    <label class="mt-3">وزن (گرم):</label>
+    <input id="weight" class="form-control" required>
+
+    <label class="mt-3">سنگ / توضیح:</label>
+    <input id="stone" class="form-control">
+
+    <label class="mt-3">درصد کارمزد:</label>
+    <input id="wage" class="form-control" required>
+
+    <button class="btn btn-success w-100 mt-3">✔ ذخیره</button>
+    <button type="button" onclick="goHome()" class="btn btn-secondary w-100 mt-2">↩ بازگشت</button>
+
+  </form>
+</div>
+
+<script>
+const fs = require("fs");
+const path = require("path");
+const { ipcRenderer } = require("electron");
+
+const dataPath = path.join(__dirname, "gold-data.json");
+const settingsPath = path.join(__dirname, "settings.json");
+
+// تولید کد مثل A1, D1, P2
+function generateCode(letter, items) {
+  let max = 0;
+  items.forEach(it => {
+    if (it.letter === letter) {
+      const n = parseInt(it.code.replace(letter, ""));
+      if (n > max) max = n;
+    }
+  });
+  return letter + (max + 1);
+}
+
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault();
+
+  if (!fs.existsSync(settingsPath)) {
+    return alert("❌ ابتدا فی روز را در صفحه اصلی ذخیره کنید.");
+  }
+
+  const goldPrice = JSON.parse(fs.readFileSync(settingsPath)).goldPrice;
+
+  let items = [];
+  if (fs.existsSync(dataPath)) {
+    items = JSON.parse(fs.readFileSync(dataPath));
+  }
+
+  const type = document.getElementById("type").value;
+  const weight = parseFloat(document.getElementById("weight").value);
+  const stone = document.getElementById("stone").value || "-";
+  const wage = parseFloat(document.getElementById("wage").value);
+
+  const code = generateCode(type, items);
+
+  const item = {
+    code,
+    type,
+    letter: type,
+    weight,
+    stone,
+    wagePercent: wage,
+    goldPrice,
+    basePrice: Math.round(weight * goldPrice),
+    status: "available",
+    date: new Date().toISOString().slice(0, 10)
+  };
+
+  items.push(item);
+  fs.writeFileSync(dataPath, JSON.stringify(items, null, 2));
+
+  alert("✔ خرید با کد " + code + " با موفقیت ثبت شد.");
+
+  document.getElementById("form").reset();
+});
+
+function goHome() {
+  ipcRenderer.send("open-home");
+  window.close();
+}
+</script>
+
+</body>
+</html>

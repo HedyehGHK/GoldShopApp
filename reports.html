@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<title>📊 گزارش فاکتورها</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+<style>
+  body {
+    font-family: Tahoma, sans-serif;
+    direction: rtl;
+    background: #f4f4f4;
+    padding: 25px;
+  }
+
+  h2 {
+    text-align: center;
+    color: #5b3b12;
+    font-weight: bold;
+    margin-bottom: 25px;
+  }
+
+  .box {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 0 12px rgba(0,0,0,0.08);
+  }
+
+  .status-active {
+    color: green;
+    font-weight: bold;
+  }
+
+  .status-cancelled {
+    color: red;
+    font-weight: bold;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="container box">
+  <h2>📊 گزارش فاکتورهای فروش</h2>
+
+  <!-- فیلتر تاریخ -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <label class="form-label">از تاریخ:</label>
+      <input id="fromDate" type="date" class="form-control">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">تا تاریخ:</label>
+      <input id="toDate" type="date" class="form-control">
+    </div>
+    <div class="col-md-4 d-grid">
+      <button class="btn btn-primary mt-4" onclick="applyFilter()">اعمال فیلتر</button>
+    </div>
+  </div>
+
+  <!-- جدول -->
+  <div class="table-responsive">
+    <table class="table table-bordered table-striped text-center align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>شماره فاکتور</th>
+          <th>تاریخ</th>
+          <th>کالا</th>
+          <th>کد</th>
+          <th>مشتری</th>
+          <th>مبلغ (تومان)</th>
+          <th>وضعیت</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <button class="btn btn-secondary w-100 mt-3" onclick="window.close()">بازگشت</button>
+</div>
+
+<script>
+const fs = require("fs");
+const path = require("path");
+
+const invoicesPath = path.join(__dirname, "invoices.json");
+const goldPath = path.join(__dirname, "gold-data.json");
+const tableBody = document.getElementById("tableBody");
+
+let invoices = [];
+
+/* ---------- تاریخ شمسی ---------- */
+function toJalali(d) {
+  return new Date(d).toLocaleDateString("fa-IR");
+}
+
+/* ---------- بارگذاری ---------- */
+function loadInvoices() {
+  if (!fs.existsSync(invoicesPath)) return;
+  invoices = JSON.parse(fs.readFileSync(invoicesPath));
+  render(invoices);
+}
+
+/* ---------- رندر ---------- */
+function render(list) {
+  tableBody.innerHTML = "";
+
+  list.forEach((inv, index) => {
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${inv.invoiceNo}</td>
+      <td>${toJalali(inv.date)}</td>
+      <td>${inv.itemType}</td>
+      <td>${inv.itemCode}</td>
+      <td>${inv.customer || "-"}</td>
+      <td>${inv.finalPrice.toLocaleString()}</td>
+      <td class="${inv.status === "active" ? "status-active" : "status-cancelled"}">
+        ${inv.status === "active" ? "فعال" : "ابطال‌شده"}
+      </td>
+      <td>
+        ${
+          inv.status === "active"
+            ? `<button class="btn btn-sm btn-danger"
+                 onclick="cancelInvoice(${index})">ابطال</button>`
+            : "-"
+        }
+      </td>
+    `;
+
+    tableBody.appendChild(tr);
+  });
+}
+
+/* ---------- فیلتر ---------- */
+function applyFilter() {
+  const from = document.getElementById("fromDate").value;
+  const to = document.getElementById("toDate").value;
+
+  let filtered = [...invoices];
+
+  if (from) filtered = filtered.filter(i => i.date >= from);
+  if (to) filtered = filtered.filter(i => i.date <= to);
+
+  render(filtered);
+}
+
+/* ---------- ابطال فاکتور ---------- */
+function cancelInvoice(index) {
+  if (!confirm("فاکتور ابطال شود و کالا به موجودی برگردد؟")) return;
+
+  // 1. تغییر وضعیت فاکتور
+  invoices[index].status = "cancelled";
+
+  // 2. برگرداندن کالا
+  const items = JSON.parse(fs.readFileSync(goldPath));
+  const itemIndex = items.findIndex(i => i.code === invoices[index].itemCode);
+
+  if (itemIndex !== -1) {
+    items[itemIndex].status = "available";
+    items[itemIndex].invoice = null;
+  }
+
+  // 3. ذخیره
+  fs.writeFileSync(invoicesPath, JSON.stringify(invoices, null, 2));
+  fs.writeFileSync(goldPath, JSON.stringify(items, null, 2));
+
+  render(invoices);
+}
+
+/* ---------- اجرا ---------- */
+loadInvoices();
+</script>
+
+</body>
+</html>
